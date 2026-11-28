@@ -1,0 +1,15 @@
+import React, { useState } from "react";
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useAuth } from "../../context/AuthContext";
+import client from "../../api/client";
+import { colors } from "../../theme";
+
+export default function OrganizerProfileScreen() {
+  const { user, logout, refreshUser } = useAuth();
+  const [organizerName, setOrganizerName] = useState(user?.name || ""); const [email, setEmail] = useState(user?.email || ""); const [contactNumber, setContactNumber] = useState(user?.contactNumber || ""); const [saving, setSaving] = useState(false);
+  const save = async () => { setSaving(true); try { const result = (await client.put("/organizer/profile", { organizerName, email, contactNumber })).data; if (!result.ok) throw new Error(result.error); await refreshUser(); Alert.alert("Saved", "Your organizer profile was updated."); } catch (e) { Alert.alert("Could not save", e.message); } finally { setSaving(false); } };
+  return <SafeAreaView style={styles.container}><ScrollView contentContainerStyle={styles.content}><Text style={styles.title}>Organizer Profile</Text><Text style={styles.subtitle}>Manage your organizer account.</Text><Text style={styles.avatar}>{(organizerName[0] || "O").toUpperCase()}</Text><Field label="Organizer name" value={organizerName} onChangeText={setOrganizerName} /><Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" /><Field label="Contact number" value={contactNumber} onChangeText={setContactNumber} keyboardType="phone-pad" /><Pressable style={styles.button} onPress={save} disabled={saving}>{saving ? <ActivityIndicator color={colors.white} /> : <Text style={styles.buttonText}>Save profile</Text>}</Pressable><Pressable style={styles.logout} onPress={logout}><Text style={styles.logoutText}>Log out</Text></Pressable></ScrollView></SafeAreaView>;
+}
+function Field({ label, ...props }) { return <><Text style={styles.label}>{label}</Text><TextInput {...props} placeholderTextColor={colors.textLight} style={styles.input} /></>; }
+const styles = StyleSheet.create({ container: { backgroundColor: colors.background, flex: 1 }, content: { padding: 20 }, title: { color: colors.text, fontSize: 26, fontWeight: "900" }, subtitle: { color: colors.textMuted, marginBottom: 22, marginTop: 5 }, avatar: { alignSelf: "center", backgroundColor: colors.primary, borderRadius: 42, color: colors.white, fontSize: 36, fontWeight: "900", marginBottom: 22, overflow: "hidden", padding: 20, textAlign: "center", width: 84 }, label: { color: colors.text, fontSize: 12, fontWeight: "800", marginBottom: 6, marginTop: 13 }, input: { backgroundColor: colors.white, borderColor: colors.border, borderRadius: 11, borderWidth: 1, color: colors.text, padding: 13 }, button: { alignItems: "center", backgroundColor: colors.primary, borderRadius: 11, marginTop: 26, padding: 15 }, buttonText: { color: colors.white, fontWeight: "900" }, logout: { alignItems: "center", marginTop: 18, padding: 12 }, logoutText: { color: colors.danger, fontWeight: "800" } });

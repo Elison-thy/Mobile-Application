@@ -1,0 +1,16 @@
+import React, { useState } from "react";
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import * as eventsApi from "../../api/events";
+import { colors } from "../../theme";
+
+export default function EditEventScreen({ route, navigation }) {
+  const event = route.params?.event || {};
+  const [form, setForm] = useState({ eventName: event.title || "", description: event.description || "", eventDate: event.event_date || "", startTime: event.start_time || "", endTime: event.end_time || "", location: event.location || "" });
+  const [saving, setSaving] = useState(false);
+  const update = (field, value) => setForm((current) => ({ ...current, [field]: value }));
+  const save = async () => { setSaving(true); try { const result = await eventsApi.updateEvent(event.id, form); if (!result.ok) throw new Error(result.error); Alert.alert("Event updated", "Your changes were saved.", [{ text: "Done", onPress: () => navigation.goBack() }]); } catch (error) { Alert.alert("Could not update event", error.message); } finally { setSaving(false); } };
+  return <SafeAreaView style={styles.container}><ScrollView contentContainerStyle={styles.content}><Pressable onPress={() => navigation.goBack()}><Text style={styles.back}>‹ Back</Text></Pressable><Text style={styles.title}>Edit Event</Text><Text style={styles.subtitle}>Refine the details participants see.</Text><Field label="Event name" value={form.eventName} onChangeText={(value) => update("eventName", value)} /><Field label="Description" value={form.description} onChangeText={(value) => update("description", value)} multiline /><Field label="Date" value={form.eventDate} onChangeText={(value) => update("eventDate", value)} /><Field label="Start time" value={form.startTime} onChangeText={(value) => update("startTime", value)} /><Field label="End time" value={form.endTime} onChangeText={(value) => update("endTime", value)} /><Field label="Location" value={form.location} onChangeText={(value) => update("location", value)} /><Pressable style={styles.button} onPress={save} disabled={saving}>{saving ? <ActivityIndicator color={colors.white} /> : <Text style={styles.buttonText}>Save changes</Text>}</Pressable></ScrollView></SafeAreaView>;
+}
+function Field({ label, multiline, ...props }) { return <><Text style={styles.label}>{label}</Text><TextInput {...props} multiline={multiline} placeholderTextColor={colors.textLight} style={[styles.input, multiline && styles.textarea]} /></>; }
+const styles = StyleSheet.create({ container: { backgroundColor: colors.background, flex: 1 }, content: { padding: 20 }, back: { color: colors.primary, fontWeight: "800", marginBottom: 20 }, title: { color: colors.text, fontSize: 28, fontWeight: "900" }, subtitle: { color: colors.textMuted, marginBottom: 20, marginTop: 5 }, label: { color: colors.text, fontSize: 12, fontWeight: "800", marginBottom: 6, marginTop: 12 }, input: { backgroundColor: colors.white, borderColor: colors.border, borderRadius: 11, borderWidth: 1, color: colors.text, padding: 13 }, textarea: { minHeight: 90, textAlignVertical: "top" }, button: { alignItems: "center", backgroundColor: colors.primary, borderRadius: 12, marginTop: 26, padding: 15 }, buttonText: { color: colors.white, fontWeight: "900" } });

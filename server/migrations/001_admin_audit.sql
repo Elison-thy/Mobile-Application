@@ -1,0 +1,29 @@
+CREATE TABLE IF NOT EXISTS admins (
+  AdminID INT(11) NOT NULL AUTO_INCREMENT,
+  AdminName VARCHAR(255) NOT NULL,
+  Email VARCHAR(255) NOT NULL,
+  PasswordHash VARCHAR(255) NOT NULL,
+  IsActive TINYINT(1) NOT NULL DEFAULT 1,
+  CreatedAt TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (AdminID),
+  UNIQUE KEY uq_admins_email (Email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS auditlogs (
+  AuditLogID BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  ActorRole VARCHAR(32) NULL,
+  ActorID INT(11) NULL,
+  ActorName VARCHAR(255) NULL,
+  ActorEmail VARCHAR(255) NULL,
+  Action VARCHAR(255) NOT NULL,
+  HttpMethod VARCHAR(10) NOT NULL,
+  Route VARCHAR(255) NOT NULL,
+  StatusCode SMALLINT UNSIGNED NOT NULL,
+  IpAddress VARCHAR(45) NULL,
+  UserAgent VARCHAR(512) NULL,
+  CreatedAt TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (AuditLogID),
+  KEY idx_auditlogs_created (CreatedAt),
+  KEY idx_auditlogs_actor (ActorRole, ActorID),
+  KEY idx_auditlogs_action (Action)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

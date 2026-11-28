@@ -1,0 +1,14 @@
+import React, { useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import * as wishlistApi from "../../api/wishlist";
+import { colors } from "../../theme";
+
+export default function WishlistScreen({ navigation }) {
+  const [events, setEvents] = useState([]); const [loading, setLoading] = useState(true); const [error, setError] = useState("");
+  const load = useCallback(async () => { try { const result = await wishlistApi.list(); if (!result.ok) throw new Error(result.error); setEvents(result.data.events || []); } catch (e) { setError(e.message || "Could not load wishlist"); } finally { setLoading(false); } }, []);
+  useEffect(() => { const unsubscribe = navigation.addListener("focus", load); load(); return unsubscribe; }, [load, navigation]);
+  const remove = async (id) => { await wishlistApi.toggle(id); setEvents((current) => current.filter((event) => event.id !== id)); };
+  return <SafeAreaView style={styles.container}><ScrollView contentContainerStyle={styles.content}><Text style={styles.title}>My Wishlist</Text><Text style={styles.subtitle}>Events you saved for later.</Text>{loading ? <ActivityIndicator color={colors.accent} /> : error ? <Text style={styles.error}>{error}</Text> : events.length ? events.map((event) => <View style={styles.card} key={event.id}><View style={styles.copy}><Text style={styles.eventTitle}>{event.title}</Text><Text style={styles.muted}>📅 {event.event_date} · 📍 {event.location}</Text></View><Pressable onPress={() => remove(event.id)}><Text style={styles.remove}>♥</Text></Pressable><Pressable onPress={() => navigation.navigate("EventDetails", { eventId: event.id })}><Text style={styles.view}>View</Text></Pressable></View>) : <Text style={styles.empty}>Your wishlist is empty. Browse events and tap the heart to save one.</Text>}</ScrollView></SafeAreaView>;
+}
+const styles = StyleSheet.create({ container: { flex: 1, backgroundColor: colors.background }, content: { padding: 20 }, title: { color: colors.text, fontSize: 26, fontWeight: "900" }, subtitle: { color: colors.textMuted, marginBottom: 20, marginTop: 5 }, card: { alignItems: "center", backgroundColor: colors.white, borderRadius: 14, flexDirection: "row", gap: 12, marginBottom: 10, padding: 15 }, copy: { flex: 1 }, eventTitle: { color: colors.text, fontSize: 15, fontWeight: "800", marginBottom: 6 }, muted: { color: colors.textMuted, fontSize: 12 }, remove: { color: colors.danger, fontSize: 23 }, view: { color: colors.primary, fontSize: 12, fontWeight: "800" }, error: { color: colors.danger }, empty: { color: colors.textMuted, lineHeight: 21, paddingVertical: 30, textAlign: "center" } });

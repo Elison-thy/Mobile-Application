@@ -1,0 +1,15 @@
+import React, { useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import * as notificationsApi from "../../api/notifications";
+import { colors } from "../../theme";
+
+export default function NotificationsScreen() {
+  const [notifications, setNotifications] = useState([]); const [loading, setLoading] = useState(true); const [error, setError] = useState("");
+  const load = useCallback(async () => { try { const result = await notificationsApi.list(); if (!result.ok) throw new Error(result.error); setNotifications(result.data.notifications || []); } catch (e) { setError(e.message || "Could not load notifications"); } finally { setLoading(false); } }, []);
+  useEffect(() => { load(); }, [load]);
+  const markAll = async () => { await notificationsApi.markAllRead(); setNotifications((current) => current.map((item) => ({ ...item, is_read: 1 }))); };
+  const markOne = async (id) => { await notificationsApi.markRead(id); setNotifications((current) => current.map((item) => item.id === id ? { ...item, is_read: 1 } : item)); };
+  return <SafeAreaView style={styles.container}><ScrollView contentContainerStyle={styles.content}><View style={styles.header}><View><Text style={styles.title}>Notifications</Text><Text style={styles.subtitle}>Updates from your events.</Text></View><Pressable onPress={markAll}><Text style={styles.action}>Mark all read</Text></Pressable></View>{loading ? <ActivityIndicator color={colors.accent} /> : error ? <Text style={styles.error}>{error}</Text> : notifications.length ? notifications.map((item) => <Pressable key={item.id} style={[styles.card, !item.is_read && styles.unread]} onPress={() => markOne(item.id)}><Text style={styles.icon}>🔔</Text><View style={styles.copy}><Text style={styles.message}>{item.message}</Text><Text style={styles.muted}>{item.event_title}</Text></View></Pressable>) : <Text style={styles.empty}>No notifications yet.</Text>}</ScrollView></SafeAreaView>;
+}
+const styles = StyleSheet.create({ container: { flex: 1, backgroundColor: colors.background }, content: { padding: 20 }, header: { alignItems: "flex-start", flexDirection: "row", justifyContent: "space-between", marginBottom: 20 }, title: { color: colors.text, fontSize: 26, fontWeight: "900" }, subtitle: { color: colors.textMuted, marginTop: 5 }, action: { color: colors.primary, fontSize: 12, fontWeight: "800", marginTop: 7 }, card: { alignItems: "flex-start", backgroundColor: colors.white, borderRadius: 14, flexDirection: "row", marginBottom: 10, padding: 15 }, unread: { backgroundColor: "#fef3c7" }, icon: { fontSize: 20, marginRight: 12 }, copy: { flex: 1 }, message: { color: colors.text, fontSize: 14, lineHeight: 20, marginBottom: 5 }, muted: { color: colors.textMuted, fontSize: 12 }, error: { color: colors.danger }, empty: { color: colors.textMuted, paddingVertical: 30, textAlign: "center" } });
